@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Playfair Grid</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e8eef3;
+  --panel:#f7fafc;
+  --ink:#14233b;
+  --muted:#4d5d73;
+  --line:#c3d0dc;
+  --teal:#17707f;
+  --amber:#f0b429;
+  --amberink:#14233b;
+  --cell:#ffffff;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1a2b;
+    --panel:#16253b;
+    --ink:#e6eef8;
+    --muted:#9fb1c8;
+    --line:#2c4160;
+    --teal:#4cc3d6;
+    --amber:#f0b429;
+    --cell:#1c2f49;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1a2b;
+  --panel:#16253b;
+  --ink:#e6eef8;
+  --muted:#9fb1c8;
+  --line:#2c4160;
+  --teal:#4cc3d6;
+  --amber:#f0b429;
+  --cell:#1c2f49;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font:16px/1.6 "Bricolage Grotesque",system-ui,sans-serif;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:32px 32px;
+}
+.wrap{max-width:980px;margin:0 auto;padding:24px 16px 60px}
+header{
+  display:flex;
+  flex-wrap:wrap;
+  gap:16px;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:24px;
+}
+h1{margin:0;font-size:clamp(1.9rem,6vw,3.2rem);font-weight:800;letter-spacing:-.03em;line-height:1.05}
+h1 small{display:block;font-size:.95rem;font-weight:400;color:var(--muted);letter-spacing:0;margin-top:6px}
+nav{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  background:var(--panel);
+  border:2px solid var(--ink);
+  padding:5px;
+  border-radius:12px;
+  width:100%;
+  max-width:fit-content;
+}
+@media(max-width:540px){
+  nav{max-width:100%}
+  nav button{flex:1 1 auto;text-align:center;padding:10px 10px;font-size:.95rem}
+}
+nav button{
+  font:600 1rem "Bricolage Grotesque",sans-serif;
+  border:0;
+  background:transparent;
+  color:var(--ink);
+  padding:9px 18px;
+  border-radius:8px;
+  cursor:pointer;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+  min-height:44px;
+}
+nav button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+section{background:var(--panel);border:2px solid var(--ink);border-radius:16px;padding:22px}
+@media(max-width:540px){section{padding:18px 14px}}
+section[hidden]{display:none !important}
+h2{margin:0 0 6px;font-size:1.5rem;letter-spacing:-.02em}
+h3{margin:24px 0 8px;font-size:1.15rem}
+p{margin:.5em 0;max-width:68ch}
+.lead{color:var(--muted)}
+ol.rules{padding-left:1.2em;max-width:70ch}
+ol.rules li{margin:.7em 0}
+code,.mono{font-family:"IBM Plex Mono",monospace}
+.tag{font-family:"IBM Plex Mono",monospace;background:var(--cell);border:1px solid var(--line);padding:1px 6px;border-radius:5px;font-size:.9em}
+.two{display:grid;grid-template-columns:1fr auto;gap:28px;align-items:start}
+@media(max-width:760px){.two{grid-template-columns:1fr;gap:22px}}
+label{display:block;font-weight:600;margin:14px 0 5px}
+input,textarea{
+  width:100%;
+  font:1rem "IBM Plex Mono",monospace;
+  background:var(--cell);
+  color:var(--ink);
+  border:2px solid var(--ink);
+  border-radius:9px;
+  padding:10px 12px;
+  min-height:44px;
+}
+textarea{min-height:96px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btn{
+  font:600 1rem "Bricolage Grotesque",sans-serif;
+  border:2px solid var(--ink);
+  background:var(--amber);
+  color:var(--amberink);
+  padding:10px 20px;
+  border-radius:9px;
+  cursor:pointer;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+  min-height:44px;
+}
+.btn.alt{background:transparent;color:var(--ink)}
+.btn:active{transform:translateY(1px)}
+.opt{display:flex;align-items:center;gap:8px;font-weight:400;margin:12px 0 0;min-height:44px;cursor:pointer}
+.opt input{width:20px;height:20px;min-height:20px;margin:0}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;width:min(100%,290px);margin:0 auto}
+.grid div{
+  aspect-ratio:1;
+  display:grid;
+  place-items:center;
+  background:var(--cell);
+  border:2px solid var(--ink);
+  border-radius:7px;
+  font:600 1.35rem "IBM Plex Mono",monospace;
+  transition:background .15s;
+}
+.grid div.k{border-color:var(--teal);color:var(--teal)}
+.grid div.h{background:var(--amber);color:var(--amberink);border-color:var(--amberink)}
+.gridcap{text-align:center;color:var(--muted);font-size:.85rem;margin-top:8px}
+.out{margin-top:22px;border-top:2px dashed var(--line);padding-top:16px}
+.result{
+  font:600 1.4rem/1.5 "IBM Plex Mono",monospace;
+  word-break:break-all;
+  background:var(--cell);
+  border:2px solid var(--ink);
+  border-radius:9px;
+  padding:12px 14px;
+  min-height:56px;
+}
+.pairs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pair{
+  font-family:"IBM Plex Mono",monospace;
+  background:var(--cell);
+  border:1px solid var(--ink);
+  border-radius:8px;
+  padding:8px 10px;
+  cursor:pointer;
+  text-align:center;
+  min-width:74px;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+}
+.pair b{display:block;font-size:1.05rem}
+.pair span{display:block;font-size:.72rem;color:var(--muted)}
+.pair:hover,.pair:focus,.pair.active{background:var(--amber);color:var(--amberink);outline:none}
+.pair:hover span,.pair:focus span,.pair.active span{color:var(--amberink)}
+.note{color:var(--muted);font-size:.92rem}
+.err{color:#c0392b;font-weight:600;margin-top:10px}
+@media (prefers-color-scheme:dark){.err{color:#ff8a7a}}
+.ex{display:grid;grid-template-columns:repeat(5,34px);gap:3px;margin:10px 0}
+.ex div{
+  aspect-ratio:1;
+  display:grid;
+  place-items:center;
+  background:var(--cell);
+  border:1px solid var(--ink);
+  border-radius:5px;
+  font:600 .95rem "IBM Plex Mono",monospace;
+}
+.ex div.k{color:var(--teal);border-color:var(--teal)}
+table{border-collapse:collapse;margin:10px 0;max-width:100%}
+td,th{border:1px solid var(--line);padding:6px 12px;text-align:left}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Playfair Grid<small>A digraph cipher on a 5×5 key square</small></h1>
+  <nav role="tablist" aria-label="Pages">
+    <button type="button" role="tab" data-tab="overview" aria-selected="true">Overview</button>
+    <button type="button" role="tab" data-tab="enc" aria-selected="false">Encryption</button>
+    <button type="button" role="tab" data-tab="dec" aria-selected="false">Decryption</button>
+  </nav>
+</header>
+
+<section id="overview">
+  <h2>What is the Playfair cipher?</h2>
+  <p class="lead">Playfair is a manual encryption method that scrambles text two letters at a time, using a 5×5 grid built from a secret keyword. It was invented by Charles Wheatstone in 1854 and promoted by Lord Playfair, whose name stuck. Britain used it in the Boer War and World War I, and it was a field cipher in World War II.</p>
+
+  <h3>Why it matters</h3>
+  <p>Older ciphers such as Caesar replace one letter at a time, so letter frequencies show through. Playfair works on pairs (digraphs). There are 600 possible digraphs instead of 26 letters, which makes frequency analysis much harder. It is still breakable today, but it is a classic step up from simple substitution.</p>
+
+  <h3>Building the grid</h3>
+  <ol class="rules">
+    <li>Write the keyword into the grid left to right, top to bottom. Skip any repeated letter.</li>
+    <li>Fill the remaining cells with the unused letters of the alphabet in order.</li>
+    <li>A 5×5 grid holds 25 cells, so I and J share one cell (this app treats J as I).</li>
+  </ol>
+
+  <h3>Preparing the message</h3>
+  <ol class="rules">
+    <li>Remove spaces and punctuation, and change J to I.</li>
+    <li>Split the text into pairs of letters.</li>
+    <li>If a pair has two identical letters, insert an <span class="tag">X</span> between them (<span class="tag">Q</span> if the letter is X), then re-pair. So <span class="tag">BALLOON</span> becomes <span class="tag">BA LX LO ON</span>.</li>
+    <li>If one letter is left over at the end, add an <span class="tag">X</span> to complete the last pair.</li>
+  </ol>
+
+  <h3>The three encryption rules</h3>
+  <ol class="rules">
+    <li><b>Same row:</b> replace each letter with the one to its right. The last column wraps to the first.</li>
+    <li><b>Same column:</b> replace each letter with the one below it. The bottom row wraps to the top.</li>
+    <li><b>Rectangle:</b> otherwise, each letter is swapped for the letter in its own row at the other letter’s column.</li>
+  </ol>
+  <p>Decryption uses the same rules in reverse: left instead of right, up instead of down, and the rectangle rule unchanged. After decrypting, remove the filler <span class="tag">X</span> letters by reading the sense of the message.</p>
+
+  <h3>Worked example</h3>
+  <p>Key <span class="tag">MONARCHY</span>, message <span class="tag">HELLO</span>.</p>
+  <div class="ex" id="exgrid" aria-label="Example grid"></div>
+  <div class="scroll"><table>
+    <tr><th>Pair</th><th>Rule</th><th>Result</th></tr>
+    <tr><td>HE</td><td>Rectangle</td><td>CF</td></tr>
+    <tr><td>LX</td><td>Rectangle (X was inserted between the double L)</td><td>SU</td></tr>
+    <tr><td>LO</td><td>Rectangle</td><td>PM</td></tr>
+  </table></div>
+  <p>Ciphertext: <b class="mono">CFSUPM</b></p>
+  <div class="row">
+    <button type="button" class="btn" id="tryex">Try this example</button>
+    <button type="button" class="btn alt" data-go="enc">Open Encryption</button>
+    <button type="button" class="btn alt" data-go="dec">Open Decryption</button>
+  </div>
+
+  <h3>Limits to know about</h3>
+  <p>Playfair drops spaces and punctuation, merges I and J, and adds filler letters. A short key or a long message gives attackers more to work with, and modern computers break it quickly. Use it for learning, not for real secrets.</p>
+</section>
+
+<section id="enc" hidden></section>
+<section id="dec" hidden></section>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded",function(){
+  var ALPHA="ABCDEFGHIKLMNOPQRSTUVWXYZ";
+
+  function clean(s){
+    return String(s||"").toUpperCase().replace(/J/g,"I").replace(/[^A-Z]/g,"");
+  }
+
+  function makeGrid(key){
+    var seen={},out=[],str=clean(key)+ALPHA;
+    for(var i=0;i<str.length;i++){
+      var c=str.charAt(i);
+      if(!seen[c]){seen[c]=true;out.push(c);}
+    }
+    return out;
+  }
+
+  function pos(g,c){
+    var i=g.indexOf(c);
+    return[Math.floor(i/5),i%5];
+  }
+
+  function prepare(text){
+    var t=clean(text),pairs=[],i=0;
+    while(i<t.length){
+      var a=t.charAt(i);
+      var b=t.charAt(i+1);
+      if(!b){pairs.push(a+"X");break;}
+      if(a===b){pairs.push(a+(a==="X"?"Q":"X"));i+=1;}
+      else{pairs.push(a+b);i+=2;}
+    }
+    return pairs;
+  }
+
+  function shiftPair(g,p,dir){
+    var a=p.charAt(0),b=p.charAt(1);
+    var p1=pos(g,a),p2=pos(g,b);
+    var r1=p1[0],c1=p1[1],r2=p2[0],c2=p2[1];
+    var x,y,rule;
+    if(r1===r2){
+      x=g[r1*5+(c1+dir+5)%5];
+      y=g[r2*5+(c2+dir+5)%5];
+      rule="row";
+    }else if(c1===c2){
+      x=g[((r1+dir+5)%5)*5+c1];
+      y=g[((r2+dir+5)%5)*5+c2];
+      rule="column";
+    }else{
+      x=g[r1*5+c2];
+      y=g[r2*5+c1];
+      rule="rectangle";
+    }
+    return{out:x+y,rule:rule};
+  }
+
+  function drawGrid(el,g,key,hl){
+    var keyStr=clean(key),keyset={};
+    for(var k=0;k<keyStr.length;k++)keyset[keyStr.charAt(k)]=true;
+    el.innerHTML="";
+    for(var i=0;i<g.length;i++){
+      var c=g[i];
+      var d=document.createElement("div");
+      d.textContent=c;
+      if(keyset[c])d.classList.add("k");
+      if(hl&&hl.indexOf(c)!==-1)d.classList.add("h");
+      el.appendChild(d);
+    }
+  }
+
+  // Overview example grid
+  var exEl=document.getElementById("exgrid");
+  if(exEl){
+    drawGrid(exEl,makeGrid("MONARCHY"),"MONARCHY",null);
+  }
+
+  function show(id){
+    var ids=["overview","enc","dec"];
+    for(var i=0;i<ids.length;i++){
+      var sec=document.getElementById(ids[i]);
+      if(sec)sec.hidden=(ids[i]!==id);
+    }
+    var tabs=document.querySelectorAll("nav button");
+    for(var j=0;j<tabs.length;j++){
+      var isSel=(tabs[j].getAttribute("data-tab")===id);
+      tabs[j].setAttribute("aria-selected",isSel?"true":"false");
+    }
+    try{history.replaceState(null,"","#"+id);}catch(_){}
+  }
+
+  function build(mode){
+    var isEnc=(mode==="enc");
+    var root=document.getElementById(mode);
+    root.innerHTML=
+      '<h2>'+(isEnc?'Encrypt a message':'Decrypt a message')+'</h2>'+
+      '<p class="lead">'+(isEnc?'Enter a keyword and your plain text. The grid updates as you type.':'Enter the same keyword that was used to encrypt, and paste the cipher text.')+'</p>'+
+      '<div class="two">'+
+        '<div>'+
+          '<label for="'+mode+'-key">Key</label>'+
+          '<input id="'+mode+'-key" type="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. MONARCHY">'+
+          '<label for="'+mode+'-text">'+(isEnc?'Plain text':'Cipher text')+'</label>'+
+          '<textarea id="'+mode+'-text" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="'+(isEnc?'e.g. Hello World':'e.g. CFSUPM')+'"></textarea>'+
+          (isEnc?'<label class="opt"><input type="checkbox" id="'+mode+'-grp"> Show cipher text in groups of 5</label>':'')+
+          '<div class="row">'+
+            '<button type="button" class="btn" id="'+mode+'-go">'+(isEnc?'Generate cipher text':'Generate plain text')+'</button>'+
+            '<button type="button" class="btn alt" id="'+mode+'-clear">Clear</button>'+
+          '</div>'+
+          '<div class="err" id="'+mode+'-err" role="alert"></div>'+
+        '</div>'+
+        '<div>'+
+          '<div class="grid" id="'+mode+'-grid" aria-label="Key grid"></div>'+
+          '<div class="gridcap">Key letters in blue. Tap or hover a pair below to highlight it.</div>'+
+        '</div>'+
+      '</div>'+
+      '<div class="out" id="'+mode+'-outwrap" hidden>'+
+        '<label>'+(isEnc?'Cipher text':'Plain text')+'</label>'+
+        '<div class="result" id="'+mode+'-res"></div>'+
+        '<div class="row">'+
+          '<button type="button" class="btn alt" id="'+mode+'-copy">Copy result</button>'+
+          (isEnc?'<button type="button" class="btn alt" id="'+mode+'-swap">Send to Decryption</button>':'')+
+        '</div>'+
+        '<h3>Pair by pair</h3>'+
+        '<div class="pairs" id="'+mode+'-pairs"></div>'+
+        '<p class="note" id="'+mode+'-note"></p>'+
+      '</div>';
+
+    var $=function(id){return document.getElementById(mode+"-"+id);};
+    var g=makeGrid("");
+    var refresh=function(){
+      g=makeGrid($("key").value);
+      drawGrid($("grid"),g,$("key").value,null);
+    };
+    $("key").addEventListener("input",refresh);
+    refresh();
+
+    $("go").addEventListener("click",function(){
+      var key=clean($("key").value),txt=clean($("text").value);
+      $("err").textContent="";
+      if(!key){$("err").textContent="Enter a key with at least one letter.";return;}
+      if(!txt){$("err").textContent="Enter some text that contains letters.";return;}
+      var pairs;
+      if(isEnc){
+        pairs=prepare(txt);
+      }else{
+        if(txt.length%2!==0){
+          $("err").textContent="Cipher text must have an even number of letters. Check for a missing or extra letter.";
+          return;
+        }
+        pairs=txt.match(/../g);
+      }
+      var steps=[];
+      for(var i=0;i<pairs.length;i++){
+        steps.push(shiftPair(g,pairs[i],isEnc?1:-1));
+      }
+      var result=steps.map(function(s){return s.out;}).join("");
+      if(isEnc&&$("grp").checked){
+        result=result.match(/.{1,5}/g).join(" ");
+      }
+      $("res").textContent=result;
+      $("pairs").innerHTML="";
+
+      steps.forEach(function(s,i){
+        var d=document.createElement("button");
+        d.type="button";
+        d.className="pair";
+        d.innerHTML="<b>"+pairs[i]+" → "+s.out+"</b><span>"+s.rule+"</span>";
+        var hlChars=(pairs[i]+s.out).split("");
+        var activate=function(){
+          var allPairs=$("pairs").querySelectorAll(".pair");
+          for(var p=0;p<allPairs.length;p++)allPairs[p].classList.remove("active");
+          d.classList.add("active");
+          drawGrid($("grid"),g,$("key").value,hlChars);
+        };
+        var deactivate=function(){
+          d.classList.remove("active");
+          drawGrid($("grid"),g,$("key").value,null);
+        };
+        d.addEventListener("mouseenter",activate);
+        d.addEventListener("focus",activate);
+        d.addEventListener("click",activate);
+        d.addEventListener("mouseleave",deactivate);
+        d.addEventListener("blur",deactivate);
+        $("pairs").appendChild(d);
+      });
+
+      $("note").textContent=isEnc
+        ?"Spaces, punctuation and numbers were removed, and J was treated as I. Filler X letters may have been added."
+        :"Remove any filler X letters (inserted between double letters or at the end) to read the original message.";
+      $("outwrap").hidden=false;
+    });
+
+    $("clear").addEventListener("click",function(){
+      $("key").value="";
+      $("text").value="";
+      $("err").textContent="";
+      $("outwrap").hidden=true;
+      refresh();
+    });
+
+    $("copy").addEventListener("click",function(e){
+      var btn=e.currentTarget;
+      var t=$("res").textContent;
+      function fallbackCopy(){
+        var ta=document.createElement("textarea");
+        ta.value=t;
+        ta.setAttribute("readonly","");
+        ta.style.position="fixed";
+        ta.style.opacity="0";
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0,99999);
+        try{
+          document.execCommand("copy");
+          btn.textContent="Copied";
+        }catch(_){
+          btn.textContent="Select text above";
+        }
+        document.body.removeChild(ta);
+      }
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(t).then(function(){
+          btn.textContent="Copied";
+        }).catch(fallbackCopy);
+      }else{
+        fallbackCopy();
+      }
+      setTimeout(function(){btn.textContent="Copy result";},1500);
+    });
+
+    if(isEnc){
+      $("swap").addEventListener("click",function(){
+        var k=$("key").value,c=$("res").textContent.replace(/\s/g,"");
+        show("dec");
+        var dk=document.getElementById("dec-key"),dt=document.getElementById("dec-text");
+        dk.value=k;
+        dt.value=c;
+        dk.dispatchEvent(new Event("input"));
+      });
+    }
+  }
+
+  build("enc");
+  build("dec");
+
+  var navBtns=document.querySelectorAll("nav button");
+  for(var i=0;i<navBtns.length;i++){
+    (function(btn){
+      btn.addEventListener("click",function(){
+        show(btn.getAttribute("data-tab"));
+      });
+    })(navBtns[i]);
+  }
+
+  var goBtns=document.querySelectorAll("[data-go]");
+  for(var j=0;j<goBtns.length;j++){
+    (function(btn){
+      btn.addEventListener("click",function(){
+        show(btn.getAttribute("data-go"));
+      });
+    })(goBtns[j]);
+  }
+
+  var tryBtn=document.getElementById("tryex");
+  if(tryBtn){
+    tryBtn.addEventListener("click",function(){
+      show("enc");
+      var k=document.getElementById("enc-key"),t=document.getElementById("enc-text");
+      k.value="MONARCHY";
+      t.value="HELLO";
+      k.dispatchEvent(new Event("input"));
+      document.getElementById("enc-go").click();
+    });
+  }
+
+  var h=location.hash.slice(1);
+  if(h==="enc"||h==="dec"||h==="overview")show(h);
+});
+</script>
+</body>
+</html>
